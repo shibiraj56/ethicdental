@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /enquiries/{enquiryId} {
+      // Public visitors can submit an enquiry, but cannot read or change any enquiry.
+      allow create: if request.auth == null
+        && request.resource.data.keys().hasOnly([
+          'name', 'phone', 'email', 'treatment', 'date', 'message',
+          'consent', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.email is string
+        && request.resource.data.treatment is string
+        && request.resource.data.date is string
+        && request.resource.data.message is string
+        && request.resource.data.consent == true
+        && request.resource.data.status == 'new'
+        && request.resource.data.notes == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Any signed-in account is treated as a clinic admin. Create admin users
+      // manually in Firebase Authentication; public registration is not exposed.
+      allow read, update, delete: if request.auth != null;
+    }
+  }
+}
